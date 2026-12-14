@@ -71,7 +71,14 @@ extern struct Patterns {
 		SelectionMarkerBufferGetter,
 		SelectionMarkerBufferSetter,
 		HealthBubbleBufferGetter,
-		HealthBubbleBufferSetter
+		HealthBubbleBufferSetter,
+
+		// Gold Edition only
+		MapInit,
+		EcoSector,
+		EntityPoolSize,
+		GameTime,
+		LuaRealloc
 		;
 
 	void Scan();

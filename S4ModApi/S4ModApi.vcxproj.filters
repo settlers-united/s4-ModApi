@@ -81,6 +81,9 @@
     <ClCompile Include="S4CreateInterface.cpp">
       <Filter>Quelldateien\Exports</Filter>
     </ClCompile>
+    <ClCompile Include="rtti.cpp">
+      <Filter>Quelldateien\Settlers4</Filter>
+    </ClCompile>
     <ClCompile Include="s4.cpp">
       <Filter>Quelldateien\Settlers4</Filter>
     </ClCompile>
@@ -253,6 +256,9 @@
     </ClInclude>
     <ClInclude Include="safemem.h">
       <Filter>Headerdateien\API</Filter>
+    </ClInclude>
+    <ClInclude Include="rtti.h">
+      <Filter>Headerdateien\Settlers4</Filter>
     </ClInclude>
     <ClInclude Include="s4.h">
       <Filter>Headerdateien\Settlers4</Filter>

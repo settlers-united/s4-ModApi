@@ -600,6 +600,7 @@ struct S4 {
 	DWORD* MapSize;
 	WORD** Blockmap2;
 	DWORD* GameTime;
+	DWORD* GameLogicGE; // gold edition only: points to the pointer of the game logic object. The game time is at offset 0x20 of that object.
 
 	WorldField** LandscapeMap; // map position to WorldField
 	WORD** EntityMap; // map position to entity id

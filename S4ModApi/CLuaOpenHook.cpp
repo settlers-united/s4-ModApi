@@ -48,6 +48,25 @@ static void __declspec(naked) __onLuaOpenHE() {
 	}
 }
 
+static DWORD luaStateGE; // address of the global that holds the current lua state
+
+static void __declspec(naked) __onLuaOpenGE() {
+	__asm {
+		call origjmp
+		// esi is the script engine, [esi+0Ch] its lua state wrapper. Make sure that the 
+		// callbacks operate on the state that has just been created.
+		mov eax, [esi + 0Ch]
+		test eax, eax
+		jz skip
+		mov eax, [eax]
+		mov ecx, luaStateGE
+		mov [ecx], eax
+		call CLuaOpenHook::OnLuaOpen
+	skip:
+		jmp backjmp
+	}
+}
+
 CLuaOpenHook& CLuaOpenHook::GetInstance() {
 	static CLuaOpenHook inst;
 	return inst;
@@ -59,12 +78,19 @@ bool CLuaOpenHook::Init() {
 
 	DWORD addr = g_Patterns.OnLuaOpenHook;
 	if (!addr) return false;
-	addr += 30;
+	// HE: call right after the lua state has been created
+	// GE: call that registers the function tables of the game (Game, Settlers, Buildings, ...).
+	//     It is the last step when the game creates its script state, before the map script is loaded.
+	addr += g_isGE ? 13 : 30;
 	DWORD off = READ_AT((LPCVOID)addr, 1);
 	if (!off) return false;
 	origjmp = addr + off + 5;
 	backjmp = addr + 5;
-	OnLuaOpenHook = hlib::JmpPatch(addr, (DWORD)(__onLuaOpenHE));
+	if (g_isGE) {
+		luaStateGE = READ_AT(g_Patterns.Lua, 18);
+		if (!luaStateGE) return false;
+	}
+	OnLuaOpenHook = hlib::JmpPatch(addr, (DWORD)(g_isGE ? __onLuaOpenGE : __onLuaOpenHE));
 
 	return true;
 }

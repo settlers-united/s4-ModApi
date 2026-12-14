@@ -161,6 +161,7 @@
     <ClCompile Include="md5.cpp" />
     <ClCompile Include="module.cpp" />
     <ClCompile Include="patterns.cpp" />
+    <ClCompile Include="rtti.cpp" />
     <ClCompile Include="s4.cpp" />
     <ClCompile Include="S4CreateInterface.cpp" />
     <ClCompile Include="safemem.cpp" />
@@ -197,6 +198,7 @@
     <ClInclude Include="module.h" />
     <ClInclude Include="patterns.h" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="rtti.h" />
     <ClInclude Include="s4.h" />
     <ClInclude Include="S4ModApi.h" />
     <ClInclude Include="safemem.h" />

@@ -24,6 +24,9 @@
 #include "globals.h" // g_isGE
 #include "safemem.h" // READ_AT
 #include "Log.h"
+#include "rtti.h"
+
+#include <unordered_map>
 
 static inline DWORD AddIfNotNull(DWORD sum, INT add) {
 	if (sum) sum += add;
@@ -38,6 +41,115 @@ static inline DWORD AddIfNotNull(DWORD sum, INT add) {
 		DWORD off = READ_AT((LPCVOID)addr, 1); \
 		if (off) dest = (decltype(dest))(addr + off + 5);\
 	}\
+}
+
+// Gold Edition: classes are resolved by their RTTI names. The names map to the same
+// enums as the hardcoded history edition vtable offsets in IEntity::GetClass() and 
+// CPersistance::GetRoleClass().
+static RttiVtableMap s_rtti;
+static std::unordered_map<DWORD, S4_ENTITY_ENUM> s_entityClassesGE; // vtable -> class
+static std::unordered_map<DWORD, S4_ROLE_ENUM> s_roleClassesGE; // vtable -> role
+
+static const struct { const char* name; S4_ENTITY_ENUM value; } s_entityClassNames[] = {
+	{ "CLandAnimal", S4_ENTITY_ENUM::S4_ENTITY_LANDANIMAL },
+	{ "CBuilding", S4_ENTITY_ENUM::S4_ENTITY_BUILDING },
+	{ "CCart", S4_ENTITY_ENUM::S4_ENTITY_CART },
+	{ "CMayaCatapult", S4_ENTITY_ENUM::S4_ENTITY_CATAPULT_MAYA },
+	{ "CTrojanCatapult", S4_ENTITY_ENUM::S4_ENTITY_CATAPULT_TROJAN },
+	{ "CRomanCatapult", S4_ENTITY_ENUM::S4_ENTITY_CATAPULT_ROMAN },
+	{ "CVikingCatapult", S4_ENTITY_ENUM::S4_ENTITY_CATAPULT_VIKING },
+	{ "CDecoObject", S4_ENTITY_ENUM::S4_ENTITY_DECO },
+	{ "CHive", S4_ENTITY_ENUM::S4_ENTITY_HIVE },
+	{ "CMushroom", S4_ENTITY_ENUM::S4_ENTITY_MUSHROOM },
+	{ "CPlant", S4_ENTITY_ENUM::S4_ENTITY_PLANT },
+	{ "CShadowHerb", S4_ENTITY_ENUM::S4_ENTITY_SHADOW_HERB },
+	{ "CManakopter", S4_ENTITY_ENUM::S4_ENTITY_MANAKOPTER },
+	{ "CPile", S4_ENTITY_ENUM::S4_ENTITY_PILE },
+	{ "CSettler", S4_ENTITY_ENUM::S4_ENTITY_SETTLER },
+	{ "CFerryShip", S4_ENTITY_ENUM::S4_ENTITY_FERRY },
+	{ "CTransportShip", S4_ENTITY_ENUM::S4_ENTITY_TRANSPORTSHIP },
+	{ "CTrojanWarShip", S4_ENTITY_ENUM::S4_ENTITY_WARSHIP_TROJAN },
+	{ "CVikingWarShip", S4_ENTITY_ENUM::S4_ENTITY_WARSHIP_VIKING },
+	{ "CMayaWarShip", S4_ENTITY_ENUM::S4_ENTITY_WARSHIP_MAYA },
+	{ "CRomanWarShip", S4_ENTITY_ENUM::S4_ENTITY_WARSHIP_ROMAN },
+	{ "CStone", S4_ENTITY_ENUM::S4_ENTITY_STONE },
+	{ "CTree", S4_ENTITY_ENUM::S4_ENTITY_TREE },
+};
+
+static const struct { const char* name; S4_ROLE_ENUM value; } s_roleClassNames[] = {
+	// Pile Roles
+	{ "CAnyWherePileRole", S4_ROLE_ENUM::S4_ROLE_PILE_ANYWHERE },
+	{ "CBuildingSitePileRole", S4_ROLE_ENUM::S4_ROLE_PILE_BUILDING_SITE },
+	{ "CDeliverPileRole", S4_ROLE_ENUM::S4_ROLE_PILE_DELIVERY },
+	{ "CProductionPileRole", S4_ROLE_ENUM::S4_ROLE_PILE_PRODUCTION },
+	{ "CStoragePileRole", S4_ROLE_ENUM::S4_ROLE_PILE_STORAGE },
+	{ "CTradePileRole", S4_ROLE_ENUM::S4_ROLE_PILE_TRADE },
+	// Building Roles
+	{ "CWorkUpBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_WORKUP },
+	{ "CAnimalRanchRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_ANIMALRANCH },
+	{ "CMilitaryBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_MILITARY },
+	{ "CCastleRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_CASTLE },
+	{ "CTradingBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_TRADING },
+	{ "CBarrackRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_BARRACK },
+	{ "CBigTempleRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_BIGTEMPLE },
+	{ "CBuildingSiteRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_SITE },
+	{ "CDarkMushroomFarmRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_MUSHROOMFARM },
+	{ "CDarkTempleRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_DARKTEMPLE },
+	{ "CEyeCatcherRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_EYECATCHER },
+	{ "CFarmBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_FARM },
+	{ "CGatherBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_GATHER },
+	{ "CLookoutTowerRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_LOOKOUTTOWER },
+	{ "CManakopterHallRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_MANAKOPTERHALL },
+	{ "CMineRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_MINE },
+	{ "CProductionBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_PRODUCTION },
+	{ "CResidenceBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_RESIDENCE },
+	{ "CSimpleBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_SIMPLE },
+	{ "CSmallTempleRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_SMALLTEMPLE },
+	{ "CStorageBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_STORAGE },
+	{ "CWorkshopBuildingRole", S4_ROLE_ENUM::S4_ROLE_BUILDING_WORKSHOP },
+	// Settler Roles
+	{ "CBuilderRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_BUILDER },
+	{ "CCarrierRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_CARRIER },
+	{ "CDarkGardenerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_DARKGARDENER },
+	{ "CDiggerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_DIGGER },
+	{ "CDonkeyRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_DONKEY },
+	{ "CDoorRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_DOOR },
+	{ "CFleeRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_FLEE },
+	{ "CFreeWorkerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_FREEWORKER },
+	{ "CHouseWorkerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_HOUSEWORKER },
+	{ "CHunterRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_HUNTER },
+	{ "CMushroomFarmerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_MUSHROOMFARMER },
+	{ "CSlaveRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_SLAVE },
+	{ "CTowerSoldier", S4_ROLE_ENUM::S4_ROLE_SETTLER_TOWERSOLDIER },
+	// Selectables
+	{ "CGardenerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_GARDENER },
+	{ "CGeologistRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_GEOLOGIST },
+	{ "CPioneerRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_PIONEER },
+	{ "CPriestRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_PRIEST },
+	{ "CThiefRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_THIEF },
+	// Roles with a WarriorBehaviour
+	{ "CSoldierRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_SOLDIER },
+	{ "CSquadLeaderRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_SQUADLEADER },
+	{ "CHJBRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_HJB },
+	{ "CShamanRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_SHAMAN },
+	{ "CSaboteurRole", S4_ROLE_ENUM::S4_ROLE_SETTLER_SABOTEUR },
+};
+
+static void InitializeClassesGE() {
+	TRACE;
+	s_rtti.Build(S4_Main);
+	s_entityClassesGE.clear();
+	s_roleClassesGE.clear();
+	for (auto& c : s_entityClassNames) {
+		DWORD vtbl = s_rtti.Find(c.name);
+		if (vtbl) s_entityClassesGE[vtbl] = c.value;
+		else LOG("RTTI: class " << c.name << " not found");
+	}
+	for (auto& c : s_roleClassNames) {
+		DWORD vtbl = s_rtti.Find(c.name);
+		if (vtbl) s_roleClassesGE[vtbl] = c.value;
+		else LOG("RTTI: role " << c.name << " not found");
+	}
 }
 
 void S4::Initialize() {
@@ -65,22 +177,48 @@ void S4::Initialize() {
 	} else {
 		LOAD_PTR(NetEventVTbl, g_Patterns.RecruitmentEventConstructor, 8);
 	}
-	LOAD_FUNC(__realloc, g_Patterns.Lua, 18);
-	LOAD_FUNC(__free, g_Patterns.Lua, 3);
-	LOAD_PTR(lua_state, g_Patterns.Lua, 44);
+	if (g_isGE) {
+		// the gold edition calls free and realloc of msvcrt.dll through its import table
+		__free = (decltype(__free))READ_AT((LPCVOID)READ_AT(g_Patterns.LuaRealloc, 15));
+		__realloc = (decltype(__realloc))READ_AT((LPCVOID)READ_AT(g_Patterns.LuaRealloc, 34));
+		LOAD_PTR(lua_state, g_Patterns.Lua, 18);
+	} else {
+		LOAD_FUNC(__realloc, g_Patterns.Lua, 18);
+		LOAD_FUNC(__free, g_Patterns.Lua, 3);
+		LOAD_PTR(lua_state, g_Patterns.Lua, 44);
+	}
 
 	// history edition only, todo: add gold edition support
 	EventConstructor = (LPCVOID)AddIfNotNull(g_Patterns.NetEventConstuctor, -0x12);
 
-	MapSize = (decltype(MapSize))(S4_Main + 0xD6921C);// he only, todo: make pattern
-	GameTime = (decltype(GameTime))(S4_Main + 0xE66B14);
-	Blockmap2 = (decltype(Blockmap2))(S4_Main + 0x11630D0);// he only, todo: make pattern
-	LandscapeMap = (decltype(LandscapeMap))(S4_Main + 0xD69220);// he only, todo: make pattern
-	EntityMap = (decltype(EntityMap))(S4_Main + 0x11630DC);// he only, todo: make pattern
-	ResourceMap = (decltype(ResourceMap))(S4_Main + 0x11630E4);// he only, todo: make pattern
-	EcoSectorMap = (decltype(EcoSectorMap))(S4_Main + 0xEF1A18);// he only, todo: make pattern
-	EcoSectorPool = (decltype(EcoSectorPool))(S4_Main + 0xEF1A20);// he only, todo: make pattern
-	EntityPoolSize = (decltype(EntityPoolSize))(S4_Main + 0xE9B0BC);
+	if (g_isGE) {
+		// The landscape maps are allocated in a single function. Each map pointer is
+		// referenced by the instruction that stores the newly allocated buffer.
+		LOAD_PTR(MapSize, g_Patterns.MapInit, 0x2E);
+		LOAD_PTR(Blockmap2, g_Patterns.MapInit, 0x80);
+		LOAD_PTR(LandscapeMap, g_Patterns.MapInit, 0x10D);
+		LOAD_PTR(EntityMap, g_Patterns.MapInit, 0x197);
+		LOAD_PTR(ResourceMap, g_Patterns.MapInit, 0x213);
+		LOAD_PTR(EcoSectorMap, g_Patterns.EcoSector, 2);
+		LOAD_PTR(EcoSectorPool, g_Patterns.EcoSector, 20);
+		LOAD_PTR(EntityPoolSize, g_Patterns.EntityPoolSize, 1);
+		LOAD_PTR(GameLogicGE, g_Patterns.GameTime, 4);
+		GameTime = nullptr;
+
+		// classes are identified by their rtti names since the vtable offsets differ from the history edition
+		InitializeClassesGE();
+	} else {
+		MapSize = (decltype(MapSize))(S4_Main + 0xD6921C);// he only, todo: make pattern
+		GameTime = (decltype(GameTime))(S4_Main + 0xE66B14);
+		Blockmap2 = (decltype(Blockmap2))(S4_Main + 0x11630D0);// he only, todo: make pattern
+		LandscapeMap = (decltype(LandscapeMap))(S4_Main + 0xD69220);// he only, todo: make pattern
+		EntityMap = (decltype(EntityMap))(S4_Main + 0x11630DC);// he only, todo: make pattern
+		ResourceMap = (decltype(ResourceMap))(S4_Main + 0x11630E4);// he only, todo: make pattern
+		EcoSectorMap = (decltype(EcoSectorMap))(S4_Main + 0xEF1A18);// he only, todo: make pattern
+		EcoSectorPool = (decltype(EcoSectorPool))(S4_Main + 0xEF1A20);// he only, todo: make pattern
+		EntityPoolSize = (decltype(EntityPoolSize))(S4_Main + 0xE9B0BC);
+		GameLogicGE = nullptr;
+	}
 }
 
 S4& S4::GetInstance() {
@@ -102,6 +240,11 @@ WORD* S4::GetBlockMap2() {
 }
 
 DWORD S4::GetGameTime() {
+	if (g_isGE) {
+		// gold edition: game logic object + 0x20. This is the tick counter (71 ms per tick) that lua Game.Time()
+		// uses. The history edition value at 0xE66B14 is a copy of the same counter (game logic object + 0x30).
+		return READ_AT((LPCVOID)READ_AT(GameLogicGE), 0x20);
+	}
 	return GameTime != NULL ? *GameTime : 0;
 }
 
@@ -224,6 +367,10 @@ Event_t::Event_t(DWORD _4, DWORD _8, DWORD _C, DWORD _10, DWORD _14, DWORD _18) 
 	}
 }
 S4_ENTITY_ENUM IEntity::GetClass() {
+	if (g_isGE) {
+		auto it = s_entityClassesGE.find((DWORD)GetVtable());
+		return it != s_entityClassesGE.end() ? it->second : S4_ENTITY_ENUM::S4_ENTITY_UNKNOWN;
+	}
 	switch ((DWORD)GetVtable() - S4_Main) {
 	// todo: the following offsets work only for version with md5 c13883cbd796c614365ab2d670ead561
 	case 0xc5821c: return S4_ENTITY_ENUM::S4_ENTITY_LANDANIMAL;
@@ -254,6 +401,10 @@ S4_ENTITY_ENUM IEntity::GetClass() {
 }
 
 S4_ROLE_ENUM CPersistance::GetRoleClass() {
+	if (g_isGE) {
+		auto it = s_roleClassesGE.find((DWORD)GetVtable());
+		return it != s_roleClassesGE.end() ? it->second : S4_ROLE_ENUM::S4_ROLE_UNKNOWN;
+	}
 	// todo: the following offsets work only for version with md5 c13883cbd796c614365ab2d670ead561
 	switch ((DWORD)GetVtable() - S4_Main) {
 				// Pile Roles

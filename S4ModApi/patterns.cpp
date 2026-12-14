@@ -67,6 +67,13 @@ void Patterns::Scan() {
 		SCAN_GE(SelectionMarkerBufferSetter, GfxEngine, "8B 74 24 14 C1 E0 02 41 89 B0 ? ? ? ? 89");
 		SCAN_GE(HealthBubbleBufferGetter, GfxEngine, "40 83 C2 14 3B C1 89 45 E8 89 55 D8 0F 8C ? ? ? ? A1 ? ? ? ? 85 C0 0F 84 ? ? ? ? 8A 0D ? ? ? ? 84 C9 74 60 33 FF 85 C0 0F 8E ? ? ? ?");
 		SCAN_GE(HealthBubbleBufferSetter, GfxEngine, "89 98 ? ? ? ? 89 3D ? ? ? ? D9 44 24 10 DF 7C 24 14 8B 5C 24 14 89 98 ? ? ? ? 89 90 ? ? ? ? 89 B0 ? ? ? ? 89 88 ? ? ? ? 33 DB");
+		SCAN_GE(MapInit, S4_Main, "64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 8B 44 24 10 64 89 25 00 00 00 00 8B C8 53 0F AF C8 56 57 89 0D"); // allocates the landscape maps
+		SCAN_GE(EcoSector, S4_Main, "8B 0D ? ? ? ? 03 D0 33 C0 66 8B 04 51 8D 04 80 8B 0C 85 ? ? ? ? 33 C0 83 E1 0F"); // +2 eco sector map, +20 eco sector pool
+		SCAN_GE(EntityPoolSize, S4_Main, "A1 ? ? ? ? 33 C9 85 C0 8D 34 85 ? ? ? ? 57 0F 9F C1"); // +1
+		SCAN_GE(GameTime, S4_Main, "83 EC 08 A1 ? ? ? ? 8B 0D ? ? ? ? C7 44 24 04 00 00 00 00 8B 40 20"); // lua Game.Time(), +4
+		SCAN_GE(Lua, S4_Main, "8B 44 24 04 85 C0 74 09 50 E8 ? ? ? ? 83 C4 04 A1 ? ? ? ? 8B 40 18 85 C0 74 09"); // lua_error, +18 lua_state
+		SCAN_GE(LuaRealloc, S4_Main, "8B 44 24 08 85 C0 75 11 8B 44 24 04 50 FF 15 ? ? ? ? 83 C4 04 33 C0 C3 8B 4C 24 04 56 50 51 FF 15"); // luaM_realloc, +15 free, +34 realloc (import table)
+		SCAN_GE(OnLuaOpenHook, S4_Main, "8B 4E 0C 51 E8 ? ? ? ? 8B 56 0C 52 E8 ? ? ? ? 8B 4C 24 1C 83 C4 10"); // +13
 	}
 	else {
 		SCAN_HE(OnSettlerCommandHook, S4_Main, "2B F8 D1 FF 85 FF 0F 8E D7 00 00 00 0F B7 00");
